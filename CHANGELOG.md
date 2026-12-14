@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.1.0 — First version (unreleased)
+## 0.0.1 — First preview
+
+An early release to try the widgets out. The API may still change before
+1.0.
 
 - **Controls:** `SkeuoKnob` (smooth, knurled and pointer styles; line, LED
   and dot indicators; detents; tick and label scales; vertical or rotary

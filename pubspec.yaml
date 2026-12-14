@@ -3,7 +3,7 @@ description: >-
   Skeuomorphic widgets and theme for Flutter: rotary knobs, push buttons, key
   banks, rocker, lever and slide switches, faders and glowing LEDs, recolored
   from one theme.
-version: 0.1.0
+version: 0.0.1
 repository: https://github.com/oppatrickk/flutter_skeuomorphism
 issue_tracker: https://github.com/oppatrickk/flutter_skeuomorphism/issues
 

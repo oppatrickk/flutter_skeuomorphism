@@ -1,9 +1,12 @@
 # skeuomorphism
 
+[![pub package](https://img.shields.io/pub/v/skeuomorphism.svg)](https://pub.dev/packages/skeuomorphism)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Flutter](https://img.shields.io/badge/Flutter-%3E%3D3.35-02569B?logo=flutter)](https://flutter.dev)
 
 Skeuomorphic widgets and theme for Flutter: rotary knobs, push buttons, key banks, rocker / lever / slide switches, faders, glowing LEDs and the panel they sit on. Everything is painted in code from a few theme colors and one light direction, so a whole console recolors from a single theme and stays consistently lit.
+
+> **Early preview (0.0.x).** The widgets are usable, but names and parameters may still change between versions before 1.0. Pin the version you use, and see the [changelog](CHANGELOG.md) when you upgrade.
 
 ![The example console in the studio, ivory and graphite presets](https://raw.githubusercontent.com/oppatrickk/flutter_skeuomorphism/main/screenshots/presets.jpg)
 
@@ -23,13 +26,15 @@ Skeuomorphic widgets and theme for Flutter: rotary knobs, push buttons, key bank
 
 ## Install
 
-The package isn't on pub.dev yet. Depend on it from GitHub:
+```sh
+flutter pub add skeuomorphism
+```
+
+or add it to `pubspec.yaml` yourself:
 
 ```yaml
 dependencies:
-  skeuomorphism:
-    git:
-      url: https://github.com/oppatrickk/flutter_skeuomorphism.git
+  skeuomorphism: ^0.0.1
 ```
 
 ```dart
