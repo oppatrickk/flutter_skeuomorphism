@@ -1,0 +1,37 @@
+name: skeuomorphism
+description: >-
+  Skeuomorphic widgets and theme for Flutter: rotary knobs, push buttons, key
+  banks, rocker, lever and slide switches, faders and glowing LEDs, recolored
+  from one theme.
+version: 0.1.0
+repository: https://github.com/oppatrickk/flutter_skeuomorphism
+issue_tracker: https://github.com/oppatrickk/flutter_skeuomorphism/issues
+
+topics:
+  - skeuomorphism
+  - ui
+  - widget
+  - theme
+  - design
+
+# Floor is Flutter 3.35 / Dart 3.9: the oldest SDK this package is tested
+# against (FVM 3.35.0). lib/ needs Color.withValues and the Color.r/g/b/a
+# accessors (3.27+) and Dart 3 switch expressions and patterns.
+#
+# lib/ imports only package:flutter/widgets.dart and the layers below it,
+# never material.dart or cupertino.dart, so it works the same in apps that
+# use the SDK's Material, the decoupled material_ui / cupertino_ui packages,
+# or no design library at all. test/no_design_library_imports_test.dart
+# enforces that.
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+  flutter: ">=3.35.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
