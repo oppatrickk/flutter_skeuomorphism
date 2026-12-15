@@ -37,7 +37,8 @@ class SkeuoLed extends StatelessWidget {
   /// The glow's strength: 0 for none, 1 by default.
   final double glow;
 
-  /// How long the LED takes to light up or go out.
+  /// Roughly how long the LED takes to light up or go out. Like a lamp, it
+  /// comes on a little faster than this and fades out a little slower.
   final Duration duration;
 
   /// A description for screen readers, such as "Recording". When null the
@@ -49,7 +50,8 @@ class SkeuoLed extends StatelessWidget {
     final theme = SkeuoTheme.of(context);
     final led = TweenAnimationBuilder<double>(
       tween: Tween<double>(end: on ? 1 : 0),
-      duration: duration,
+      duration: on ? duration * 0.6 : duration * 1.4,
+      curve: on ? Curves.easeOut : Curves.easeIn,
       builder: (context, t, _) => CustomPaint(
         size: Size.square(size),
         painter: _LedPainter(

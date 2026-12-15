@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../painting/shading.dart';
@@ -158,22 +160,14 @@ class SkeuoButton extends StatefulWidget {
 
 class _SkeuoButtonState extends State<SkeuoButton>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _travel = AnimationController(
-    vsync: this,
-    value: _target,
-  );
+  late final AnimationController _travel = capTravel(this, _target);
   bool _down = false;
   bool _focused = false;
 
-  double get _target => _down ? 1 : (widget.value ?? false ? 0.55 : 0);
+  /// Fully down while held; a latched button stays most of the way in.
+  double get _target => _down ? 1 : (widget.value ?? false ? 0.85 : 0);
 
-  void _animate(SkeuoThemeData theme) {
-    _travel.animateTo(
-      _target,
-      duration: theme.pressDuration,
-      curve: Curves.easeOut,
-    );
-  }
+  void _animate(SkeuoThemeData theme) => moveCap(_travel, _target, theme);
 
   @override
   void didUpdateWidget(SkeuoButton oldWidget) {
@@ -200,6 +194,8 @@ class _SkeuoButtonState extends State<SkeuoButton>
 
   void _activate() {
     if (widget._isToggle) {
+      // The latch catching or letting go.
+      detentFeedback(SkeuoTheme.of(context));
       widget.onChanged?.call(!widget.value!);
     } else {
       widget.onPressed?.call();
@@ -322,8 +318,12 @@ class _SkeuoButtonState extends State<SkeuoButton>
       button = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SkeuoLed(on: lit, color: accent, size: 7),
-          const SizedBox(height: 10),
+          SkeuoLed(
+            on: lit,
+            color: accent,
+            size: (size.shortestSide * 0.09).clamp(6.0, 11.0),
+          ),
+          SizedBox(height: (size.shortestSide * 0.11).clamp(8.0, 14.0)),
           button,
         ],
       );
@@ -380,10 +380,13 @@ class _ButtonPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final outer = buttonRRect(shape, Offset.zero & size);
+    final side = size.shortestSide;
+    // Bigger buttons stand taller and cast longer shadows.
+    final elevation = (side * 0.085).clamp(3.0, 12.0);
+    final travel = math.max(1.0, side * 0.018);
     RRect capRRect;
     if (bezel) {
-      final inset = size.shortestSide * 0.1;
-      capRRect = outer.deflate(inset);
+      capRRect = outer.deflate(side * 0.155);
       paintBezel(
         canvas,
         outer,
@@ -391,31 +394,31 @@ class _ButtonPainter extends CustomPainter {
         light,
         surface: surface,
         shadow: shadow,
-      );
-      paintDropShadow(
-        canvas,
-        Path()..addRRect(capRRect),
-        light,
-        elevation: 2.2 * (1 - press),
-        color: fade(shadow, 0.9),
+        cap: color,
+        elevation: elevation,
+        // Latched (0.85) is already fully in, as far as the collar shows.
+        press: press / 0.85,
       );
     } else {
       capRRect = outer;
-      paintDropShadow(
+      paintCastShadow(
         canvas,
         Path()..addRRect(outer),
         light,
-        elevation: 6 * (1 - press * 0.75),
+        elevation: elevation * (1 - press * 0.8),
         color: shadow,
       );
     }
     canvas.save();
-    canvas.translate(light.away.dx * press * 1.2, light.away.dy * press * 1.2);
+    canvas.translate(
+      light.away.dx * press * travel,
+      light.away.dy * press * travel,
+    );
     paintFace(
       canvas,
       capRRect,
       light,
-      color: shiftLightness(color, -0.05 * press),
+      color: shiftLightness(color, -0.04 * press),
       form: form,
     );
     canvas.restore();

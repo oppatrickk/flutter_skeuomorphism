@@ -156,7 +156,7 @@ class _SkeuoKeyBankState<T> extends State<SkeuoKeyBank<T>> {
     final theme = SkeuoTheme.of(context);
     final interactive =
         widget.onSelectionChanged != null || widget.onPressed != null;
-    const padding = 3.0;
+    final padding = widget.gap;
     final keys = <Widget>[];
     final labels = <Widget>[];
     for (var i = 0; i < widget.keys.length; i++) {
@@ -195,14 +195,18 @@ class _SkeuoKeyBankState<T> extends State<SkeuoKeyBank<T>> {
       children: [
         SkeuoSurface.inset(
           color: widget.housingColor ?? theme.housing,
-          borderRadius: const BorderRadius.all(Radius.circular(6)),
-          padding: const EdgeInsets.all(padding),
+          borderRadius: BorderRadius.all(
+            Radius.circular(
+              (widget.keySize.shortestSide * 0.09 + padding).clamp(4.0, 14.0),
+            ),
+          ),
+          padding: EdgeInsets.all(padding),
           child: Row(mainAxisSize: MainAxisSize.min, children: keys),
         ),
         if (hasLabels) ...[
           const SizedBox(height: 8),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: padding),
+            padding: EdgeInsets.symmetric(horizontal: padding),
             child: DefaultTextStyle.merge(
               style: theme.resolvedLabelStyle,
               child: ExcludeSemantics(
@@ -248,27 +252,25 @@ class _BankKey extends StatefulWidget {
 }
 
 class _BankKeyState extends State<_BankKey> with TickerProviderStateMixin {
-  late final AnimationController _travel = AnimationController(
-    vsync: this,
-    value: _target,
-  );
+  late final AnimationController _travel = capTravel(this, _target);
+  // Lamps come on fast and fade out more slowly.
   late final AnimationController _led = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 160),
+    duration: const Duration(milliseconds: 90),
+    reverseDuration: const Duration(milliseconds: 220),
     value: widget.selected ? 1 : 0,
+  );
+  late final CurvedAnimation _ledLevel = CurvedAnimation(
+    parent: _led,
+    curve: Curves.easeOut,
+    reverseCurve: Curves.easeIn,
   );
   bool _down = false;
   bool _focused = false;
 
   double get _target => _down ? 1 : (widget.selected ? 0.6 : 0);
 
-  void _animate() {
-    _travel.animateTo(
-      _target,
-      duration: SkeuoTheme.of(context).pressDuration,
-      curve: Curves.easeOut,
-    );
-  }
+  void _animate() => moveCap(_travel, _target, SkeuoTheme.of(context));
 
   @override
   void didUpdateWidget(_BankKey oldWidget) {
@@ -286,6 +288,7 @@ class _BankKeyState extends State<_BankKey> with TickerProviderStateMixin {
   @override
   void dispose() {
     _travel.dispose();
+    _ledLevel.dispose();
     _led.dispose();
     super.dispose();
   }
@@ -330,7 +333,7 @@ class _BankKeyState extends State<_BankKey> with TickerProviderStateMixin {
           accent: widget.accent,
           ledOff: shiftLightness(theme.housing, 0.08),
           press: _travel.value,
-          led: widget.showLed ? _led.value : -1,
+          led: widget.showLed ? _ledLevel.value : -1,
           focused: _focused,
           light: light,
         ),
@@ -425,8 +428,8 @@ class _KeyPainter extends CustomPainter {
       path,
       Paint()
         ..shader = light.linear(rect, [
-          shiftLightness(base, 0.07),
-          shiftLightness(base, -0.06),
+          shiftLightness(base, 0.035),
+          shiftLightness(base, -0.035),
         ]),
     );
     paintInnerShadow(
@@ -443,17 +446,24 @@ class _KeyPainter extends CustomPainter {
       blur: 1,
       color: const Color(0x33000000),
     );
-    final dishRadius = size.shortestSide * 0.36;
+    final dishRadius = size.shortestSide * 0.42;
     final dish = RRect.fromRectAndRadius(
       Rect.fromCircle(center: rect.center, radius: dishRadius),
       Radius.circular(dishRadius),
     );
-    paintFace(canvas, dish, light, color: base, form: FaceForm.concave);
+    paintFace(
+      canvas,
+      dish,
+      light,
+      color: base,
+      form: FaceForm.concave,
+      strength: 0.6,
+    );
     if (led >= 0) {
       paintLed(
         canvas,
         rect.center,
-        size.shortestSide * 0.09,
+        size.shortestSide * 0.115,
         light,
         color: accent,
         offColor: ledOff,

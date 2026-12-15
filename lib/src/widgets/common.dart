@@ -29,10 +29,75 @@ void pressFeedback(SkeuoThemeData theme) {
   if (theme.enableFeedback) HapticFeedback.lightImpact();
 }
 
-/// A click felt when a detented control lands on a new position.
+/// A click felt when a detented control lands on a new position, or a
+/// latching cap catches or lets go.
 void detentFeedback(SkeuoThemeData theme) {
   if (theme.enableFeedback) HapticFeedback.selectionClick();
 }
+
+// Motion. Every control times itself from the theme's pressDuration, so a
+// panel moves like one piece of hardware and one setting speeds it all up.
+
+/// A cap returning on its spring: it rises about 7% past rest, then settles.
+const Curve springBack = _SpringBack();
+
+/// A toggle going over center: it accelerates into its stop and rebounds
+/// off it a little.
+const Curve overCenter = _OverCenter();
+
+class _SpringBack extends Curve {
+  const _SpringBack();
+
+  // A damped spring (damping ratio 0.65) that has settled by t = 1.
+  @override
+  double transformInternal(double t) =>
+      1 - math.exp(-6 * t) * (math.cos(7 * t) + 6 / 7 * math.sin(7 * t));
+}
+
+class _OverCenter extends Curve {
+  const _OverCenter();
+
+  static const double _hit = 0.6;
+
+  @override
+  double transformInternal(double t) {
+    if (t < _hit) {
+      final u = t / _hit;
+      return u * u;
+    }
+    final u = (t - _hit) / (1 - _hit);
+    return 1 - 0.08 * math.sin(math.pi * u) * (1 - u);
+  }
+}
+
+/// Moves a cap's [travel] (0 up, 1 fully down) toward [target]: down fast,
+/// ending hard against its stop; back up on its spring, which takes longer
+/// and pops a little past rest. [travel] must allow values a little outside
+/// 0 to 1 for the pop.
+void moveCap(AnimationController travel, double target, SkeuoThemeData theme) {
+  if (target >= travel.value) {
+    travel.animateTo(
+      target,
+      duration: theme.pressDuration,
+      curve: Curves.easeOutCubic,
+    );
+  } else {
+    travel.animateTo(
+      target,
+      duration: theme.pressDuration * 3.2,
+      curve: springBack,
+    );
+  }
+}
+
+/// A cap travel controller with room for [springBack]'s overshoot.
+AnimationController capTravel(TickerProvider vsync, double value) =>
+    AnimationController(
+      vsync: vsync,
+      value: value,
+      lowerBound: -0.25,
+      upperBound: 1.25,
+    );
 
 /// Moves a value control one step up (`direction` 1) or down (-1).
 class AdjustValueIntent extends Intent {
@@ -215,6 +280,25 @@ mixin ValueControlMixin<W extends StatefulWidget> on State<W> {
     final formatter = controlSemanticFormatter;
     if (formatter != null) return formatter(value);
     return percentLabel(_range == 0 ? 0 : (value - controlMin) / _range);
+  }
+
+  /// Builds the control's painted part at the position to show: it follows
+  /// a free drag exactly, clicks quickly from detent to detent, and glides
+  /// over jumps from keys, the wheel or a new value from the parent.
+  Widget animatedPosition(Widget Function(double position) builder) {
+    final theme = controlTheme;
+    final Duration duration;
+    if (_dragT != null) {
+      duration = controlDivisions == null ? Duration.zero : theme.pressDuration;
+    } else {
+      duration = theme.pressDuration * 2;
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: position),
+      duration: duration,
+      curve: Curves.easeOutCubic,
+      builder: (context, t, _) => builder(t),
+    );
   }
 
   /// Wraps [child] in slider semantics.

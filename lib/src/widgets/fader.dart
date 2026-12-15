@@ -230,27 +230,29 @@ class _SkeuoFaderState extends State<SkeuoFader>
     final range = widget.max - widget.min;
     final ticks = widget.ticks ?? (widget.divisions ?? 10) + 1;
 
-    Widget fader = CustomPaint(
-      size: layout.size,
-      painter: _FaderPainter(
-        layout: layout,
-        position: position,
-        ticks: ticks,
-        labels: [
-          for (final (value, text) in widget.labels)
-            (((value - widget.min) / range).clamp(0.0, 1.0), text),
-        ],
-        color: widget.color ?? theme.cap,
-        surface: theme.surface,
-        housing: theme.housing,
-        shadow: theme.shadow,
-        ink: theme.ink,
-        accent: widget.accentColor ?? theme.accent,
-        labelStyle: labelStyle,
-        textDirection: textDirection,
-        textScaler: textScaler,
-        focused: _focused,
-        light: theme.lighting,
+    Widget fader = animatedPosition(
+      (shown) => CustomPaint(
+        size: layout.size,
+        painter: _FaderPainter(
+          layout: layout,
+          position: shown,
+          ticks: ticks,
+          labels: [
+            for (final (value, text) in widget.labels)
+              (((value - widget.min) / range).clamp(0.0, 1.0), text),
+          ],
+          color: widget.color ?? theme.cap,
+          surface: theme.surface,
+          housing: theme.housing,
+          shadow: theme.shadow,
+          ink: theme.ink,
+          accent: widget.accentColor ?? theme.accent,
+          labelStyle: labelStyle,
+          textDirection: textDirection,
+          textScaler: textScaler,
+          focused: _focused,
+          light: theme.lighting,
+        ),
       ),
     );
 

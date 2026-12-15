@@ -3,10 +3,13 @@ import 'package:flutter/widgets.dart';
 import 'control_previews.dart';
 import 'guide_previews.dart';
 import 'part_previews.dart';
+import 'showcase_panel.dart';
 
 /// Every preview the demo site's component docs embed, by id
 /// (`#/preview/<id>`). Keep in step with the site's `components/index.html`.
 final Map<String, WidgetBuilder> previews = {
+  // A fixed 800 x 600 layout: scale it as a whole.
+  'showcase': (_) => const FittedBox(child: ShowcasePanel()),
   'quick-start': (_) => const QuickStartPreview(),
   'theming': (_) => const ThemingPreview(),
   'knob': (_) => const KnobPreview(),

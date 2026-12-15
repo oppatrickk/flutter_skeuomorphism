@@ -46,7 +46,8 @@ migrate_working_dir/
 # --- Publish-only exclusions ---
 # Golden images: only needed to run the tests from a git checkout.
 /test/goldens/
-# README screenshots load from GitHub via raw URLs.
-/screenshots/
+# The screenshots ship (pubspec.yaml lists them for pub.dev), except the
+# 0.0.1 image, which only that version's README links to.
+/screenshots/presets.jpg
 # Local helper scripts.
 /scripts/

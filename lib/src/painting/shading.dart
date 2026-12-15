@@ -105,6 +105,32 @@ void paintDropShadow(
   );
 }
 
+/// The long, soft shadow cast by a part standing [elevation] proud of the
+/// panel, such as a knob or a raised button: dark where it leaves the part's
+/// edge and fading well beyond it.
+void paintCastShadow(
+  Canvas canvas,
+  Path path,
+  Lighting light, {
+  required double elevation,
+  required Color color,
+}) {
+  final e = elevation * light.depth;
+  if (e <= 0.01 || color.a == 0) return;
+  canvas.drawPath(
+    path.shift(light.away * e * 1.4),
+    Paint()
+      ..color = fade(color, 1.27)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, e * 0.6 + 0.5),
+  );
+  canvas.drawPath(
+    path.shift(light.away * e * 0.25),
+    Paint()
+      ..color = fade(color, 0.6)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, e * 0.25 + 0.4),
+  );
+}
+
 /// A shadow (or, with a light [color], a highlight) painted inside [path].
 ///
 /// The band appears on the side opposite to [offset]: an offset away from the
@@ -136,13 +162,16 @@ void paintInnerShadow(
 /// The face of a button, key dish or knob cap.
 ///
 /// [concave] dishes are darker on the lit side (their near wall shades the
-/// face); [convex] domes catch the light there and carry a specular spot.
+/// face) and brighten toward the far wall, which faces the light; [convex]
+/// domes catch the light on the lit side and carry a specular spot.
+/// [strength] scales the shading, for shallow dishes such as key tops.
 void paintFace(
   Canvas canvas,
   RRect rrect,
   Lighting light, {
   required Color color,
   required FaceForm form,
+  double strength = 1,
 }) {
   final rect = rrect.outerRect;
   final path = Path()..addRRect(rrect);
@@ -150,28 +179,44 @@ void paintFace(
   final d = light.depth.clamp(0.0, 2.0);
   switch (form) {
     case FaceForm.concave:
+      final s = d * strength;
+      final a = s.clamp(0.0, 1.0);
       canvas.drawPath(
         path,
         Paint()
-          ..shader = light.linear(rect, [
-            shiftLightness(color, -0.11 * d),
-            color,
-            shiftLightness(color, 0.09 * d),
-          ]),
+          ..shader = light.linear(
+            rect,
+            [
+              shiftLightness(color, -0.2 * s),
+              shiftLightness(color, 0.01 * s),
+              shiftLightness(color, 0.26 * s),
+            ],
+            const [0.04, 0.5, 0.96],
+          ),
       );
+      // The near wall hides the light from the top of the dish.
       paintInnerShadow(
         canvas,
         path,
         offset: light.away * size * 0.05 * d,
-        blur: size * 0.05 + 0.5,
-        color: Color.fromRGBO(0, 0, 0, 0.32 * d.clamp(0.0, 1.0)),
+        blur: size * 0.06 + 0.5,
+        color: Color.fromRGBO(0, 0, 0, 0.22 * a),
       );
+      // The far wall faces the light.
       paintInnerShadow(
         canvas,
         path,
-        offset: light.toLight * size * 0.025 * d,
+        offset: light.toLight * size * 0.02 * d,
         blur: size * 0.02 + 0.3,
-        color: Color.fromRGBO(255, 255, 255, 0.35 * d.clamp(0.0, 1.0)),
+        color: Color.fromRGBO(255, 255, 255, 0.3 * a),
+      );
+      // A fine bright lip where the rim turns down into the dish.
+      paintInnerShadow(
+        canvas,
+        path,
+        offset: light.away * math.max(0.8, size * 0.014),
+        blur: 0.5,
+        color: Color.fromRGBO(255, 255, 255, 0.3 * a),
       );
     case FaceForm.convex:
       canvas.drawPath(
@@ -244,7 +289,13 @@ enum FaceForm {
   flat,
 }
 
-/// A raised collar around a cap, like the bezel ring of a panel button.
+/// The collar ring around a cap, like the bezel of a panel button, and the
+/// cap's wall standing up inside it, shaded from [cap].
+///
+/// Raised ([press] 0), the collar's far side turns away from the light and
+/// the whole part casts a shadow of [elevation]. Pressed in ([press] 1), the
+/// shadow is gone and the collar's far lip catches the light instead. The
+/// cap's face, [inner], is left for the caller to paint.
 void paintBezel(
   Canvas canvas,
   RRect outer,
@@ -252,37 +303,72 @@ void paintBezel(
   Lighting light, {
   required Color surface,
   required Color shadow,
+  Color? cap,
   double elevation = 5,
+  double press = 0,
 }) {
   final outerPath = Path()..addRRect(outer);
   final d = light.depth.clamp(0.0, 2.0);
-  paintDropShadow(
+  final p = press.clamp(0.0, 1.0);
+  // A cap springing back pops a little past rest: let its shadow follow.
+  paintCastShadow(
     canvas,
     outerPath,
     light,
-    elevation: elevation,
+    elevation: elevation * (1 - press).clamp(0.0, 1.3),
     color: shadow,
   );
   canvas.drawPath(
     outerPath,
     Paint()
-      ..shader = light.linear(outer.outerRect, [
-        shiftLightness(surface, 0.13 * d),
-        shiftLightness(surface, 0.03 * d),
-        shiftLightness(surface, -0.06 * d),
+      ..shader = light.linear(
+        outer.outerRect,
+        [
+          shiftLightness(surface, -0.12 * d),
+          shiftLightness(surface, 0.01 * d),
+          Color.lerp(
+            shiftLightness(surface, -0.32 * d),
+            shiftLightness(surface, 0.15 * d),
+            p,
+          )!,
+        ],
+        const [0.02, 0.5, 0.98],
+      ),
+  );
+  // The cap's wall, standing up inside the collar: a band of the cap's
+  // color, darkest where it hides from the light, with a lit crest.
+  final wallColor = cap ?? surface;
+  final wallWidth = math.max(1.5, outer.outerRect.shortestSide * 0.065);
+  final wall = inner.inflate(wallWidth);
+  final w = d.clamp(0.5, 1.5);
+  canvas.drawRRect(
+    wall,
+    Paint()
+      ..shader = light.linear(wall.outerRect, [
+        shiftLightness(wallColor, -0.14 * w),
+        shiftLightness(wallColor, -0.06 * w),
       ]),
   );
-  paintInnerShadow(
-    canvas,
-    outerPath,
-    offset: light.away * 1.2,
-    blur: 0.8,
-    color: Color.fromRGBO(255, 255, 255, 0.55 * d.clamp(0.0, 1.0)),
-  );
-  // The dark seam where the cap sits in the collar.
+  final crest = wall.deflate(wallWidth * 0.42);
   canvas.drawRRect(
-    inner.inflate(1.2),
-    Paint()..color = shiftLightness(surface, -0.32),
+    crest,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.0, wallWidth * 0.14)
+      ..shader = light.linear(
+        crest.outerRect,
+        [
+          Color.fromRGBO(255, 255, 255, 0.4 * d.clamp(0.0, 1.0)),
+          const Color(0x00FFFFFF),
+          const Color(0x00FFFFFF),
+        ],
+        const [0, 0.55, 1],
+      ),
+  );
+  // The dark gap where the cap face meets its wall.
+  canvas.drawRRect(
+    inner.inflate(math.max(0.8, wallWidth * 0.12)),
+    Paint()..color = shiftLightness(wallColor, -0.27 * w),
   );
 }
 
@@ -300,50 +386,58 @@ void paintLed(
   double glow = 1,
 }) {
   final t = on.clamp(0.0, 1.0);
+  final rect = Rect.fromCircle(center: center, radius: radius);
+  // The lamp sits in a hole: the hole's far lip catches the light.
+  canvas.drawCircle(
+    center + light.away * math.max(0.6, radius * 0.16),
+    radius,
+    Paint()..color = fade(_white, 0.24),
+  );
   if (t > 0 && glow > 0) {
     canvas.drawCircle(
       center,
-      radius * 2.4,
+      radius * 1.7,
       Paint()
         ..color = fade(color, 0.5 * t * glow)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * 1.25),
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * 1.1),
     );
   }
   final body = Color.lerp(offColor, color, t)!;
-  final rect = Rect.fromCircle(center: center, radius: radius);
   canvas.drawCircle(
     center,
     radius,
     Paint()
       ..shader = RadialGradient(
-        center: light.lit * 0.3,
-        radius: 0.85,
+        center: light.lit * 0.25,
+        radius: 0.9,
         colors: [
           Color.lerp(
-            shiftLightness(offColor, 0.10),
-            shiftLightness(color, 0.30),
+            shiftLightness(offColor, 0.03),
+            shiftLightness(color, 0.05),
             t,
           )!,
           body,
-          shiftLightness(body, -0.08),
+          Color.lerp(shiftLightness(offColor, -0.03), color, t)!,
         ],
-        stops: const [0, 0.6, 1],
+        stops: const [0, 0.55, 1],
       ).createShader(rect),
   );
+  if (t < 1) {
+    // Unlit, the lamp is shaded by the hole's near wall.
+    paintInnerShadow(
+      canvas,
+      Path()..addOval(rect),
+      offset: light.away * radius * 0.25,
+      blur: radius * 0.2 + 0.2,
+      color: Color.fromRGBO(0, 0, 0, 0.35 * (1 - t)),
+    );
+  }
   canvas.drawCircle(
-    center,
-    radius,
+    center + light.toLight * radius * 0.38,
+    radius * 0.28,
     Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(0.6, radius * 0.14)
-      ..color = Color.fromRGBO(0, 0, 0, 0.28 * (1 - t * 0.6)),
-  );
-  canvas.drawCircle(
-    center + light.toLight * radius * 0.42,
-    radius * 0.3,
-    Paint()
-      ..color = fade(_white, 0.25 + 0.35 * t)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * 0.15 + 0.1),
+      ..color = fade(_white, 0.05 + 0.12 * t)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * 0.18 + 0.1),
   );
 }
 
@@ -358,18 +452,18 @@ void paintHole(
   required Color housing,
 }) {
   canvas.drawCircle(
-    center + light.away * math.max(0.8, radius * 0.18),
+    center + light.away * math.max(0.7, radius * 0.16),
     radius,
-    Paint()..color = fade(shiftLightness(surface, 0.16), 0.9),
+    Paint()..color = fade(shiftLightness(surface, 0.12), 0.85),
   );
   final path = Path()..addOval(Rect.fromCircle(center: center, radius: radius));
-  canvas.drawPath(path, Paint()..color = housing);
+  canvas.drawPath(path, Paint()..color = shiftLightness(housing, 0.16));
   paintInnerShadow(
     canvas,
     path,
-    offset: light.away * radius * 0.45,
-    blur: radius * 0.3,
-    color: const Color(0x99000000),
+    offset: light.away * radius * 0.4,
+    blur: radius * 0.25,
+    color: const Color(0xB3000000),
   );
 }
 

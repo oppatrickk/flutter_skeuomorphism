@@ -73,8 +73,8 @@ class SkeuoGrille extends StatelessWidget {
         for (var i = 0; i < 6 * k; i++)
           center +
               Offset(
-                    math.cos(-math.pi / 2 + i * 2 * math.pi / (6 * k)),
-                    math.sin(-math.pi / 2 + i * 2 * math.pi / (6 * k)),
+                    math.cos(i * 2 * math.pi / (6 * k)),
+                    math.sin(i * 2 * math.pi / (6 * k)),
                   ) *
                   (k * pitch),
     ];

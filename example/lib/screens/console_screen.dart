@@ -7,10 +7,14 @@ import '../modules/display_module.dart';
 import '../modules/hifi_module.dart';
 import '../modules/studio_module.dart';
 import '../modules/theme_deck.dart';
+import '../previews/showcase_panel.dart';
 
 final Uri repositoryUrl = Uri.parse(
   'https://github.com/oppatrickk/flutter_skeuomorphism',
 );
+
+/// The package on pub.dev.
+final Uri pubUrl = Uri.parse('https://pub.dev/packages/skeuomorphism');
 
 // The demo site's build passes these with --dart-define. They're empty when
 // you run the example yourself, since the package then comes from your
@@ -91,6 +95,12 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
                     children: [
                       const _Header(),
                       SizedBox(height: narrow ? 20 : 32),
+                      // The design reference, rebuilt from the package.
+                      const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: ShowcasePanel(),
+                      ),
+                      SizedBox(height: narrow ? 20 : 32),
                       Wrap(
                         spacing: 28,
                         runSpacing: 28,
@@ -135,22 +145,27 @@ class _Header extends StatelessWidget {
       runSpacing: 16,
       spacing: 16,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 12,
-          children: [
-            const SkeuoLed(on: true, size: 9, semanticLabel: 'Power'),
-            const SkeuoLabel(
-              'skeuomorphism',
-              engraved: true,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1,
+        // The name has no spaces to wrap at: shrink it on a phone instead.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 12,
+            children: [
+              const SkeuoLed(on: true, size: 9, semanticLabel: 'Power'),
+              const SkeuoLabel(
+                'flutter_skeuomorphism',
+                engraved: true,
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1,
+                ),
               ),
-            ),
-            if (version.isNotEmpty) SkeuoLabel(version),
-          ],
+              if (version.isNotEmpty) SkeuoLabel(version),
+            ],
+          ),
         ),
         Row(
           mainAxisSize: MainAxisSize.min,
@@ -158,6 +173,7 @@ class _Header extends StatelessWidget {
           children: [
             if (siteHomeUrl.isNotEmpty)
               _LinkButton(label: 'Home', uri: Uri.parse(siteHomeUrl)),
+            _LinkButton(label: 'pub.dev', uri: pubUrl),
             _LinkButton(label: 'GitHub', uri: repositoryUrl),
           ],
         ),

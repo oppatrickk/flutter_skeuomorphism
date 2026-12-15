@@ -252,41 +252,43 @@ class _SkeuoKnobState extends State<SkeuoKnob>
     final total = widget.size + 2 * _extent;
     final range = widget.max - widget.min;
 
-    Widget knob = CustomPaint(
-      size: Size.square(total),
-      painter: _KnobPainter(
-        position: position,
-        sweep: widget.sweepAngle,
-        diameter: widget.size,
-        style: widget.style,
-        form:
-            FaceForm.values[(widget.cap ??
-                    (widget.style == SkeuoKnobStyle.smooth
-                        ? SkeuoCap.concave
-                        : SkeuoCap.convex))
-                .index],
-        indicator: widget.indicator,
-        capColor: capColor,
-        surface: theme.surface,
-        shadow: theme.shadow,
-        accent: accent,
-        mark: widget.indicatorColor ?? contrastingMark(capColor),
-        focused: _focused,
-        light: theme.lighting,
-        ticks: scale?.ticks ?? 0,
-        labels: scale == null
-            ? const []
-            : [
-                for (final (value, text) in scale.labels)
-                  (((value - widget.min) / range).clamp(0.0, 1.0), text),
-              ],
-        scaleColor: scale?.color ?? theme.ink,
-        labelStyle: theme.resolvedLabelStyle
-            .merge(scale?.style)
-            .copyWith(color: scale?.color ?? theme.ink),
-        textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
-        textScaler:
-            MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling,
+    Widget knob = animatedPosition(
+      (shown) => CustomPaint(
+        size: Size.square(total),
+        painter: _KnobPainter(
+          position: shown,
+          sweep: widget.sweepAngle,
+          diameter: widget.size,
+          style: widget.style,
+          form:
+              FaceForm.values[(widget.cap ??
+                      (widget.style == SkeuoKnobStyle.smooth
+                          ? SkeuoCap.concave
+                          : SkeuoCap.convex))
+                  .index],
+          indicator: widget.indicator,
+          capColor: capColor,
+          surface: theme.surface,
+          shadow: theme.shadow,
+          accent: accent,
+          mark: widget.indicatorColor ?? contrastingMark(capColor),
+          focused: _focused,
+          light: theme.lighting,
+          ticks: scale?.ticks ?? 0,
+          labels: scale == null
+              ? const []
+              : [
+                  for (final (value, text) in scale.labels)
+                    (((value - widget.min) / range).clamp(0.0, 1.0), text),
+                ],
+          scaleColor: scale?.color ?? theme.ink,
+          labelStyle: theme.resolvedLabelStyle
+              .merge(scale?.style)
+              .copyWith(color: scale?.color ?? theme.ink),
+          textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
+          textScaler:
+              MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling,
+        ),
       ),
     );
 
@@ -387,6 +389,9 @@ class _KnobPainter extends CustomPainter {
 
   double _angleAt(double t) => _start + t * sweep;
 
+  /// Bigger knobs stand taller and cast longer shadows.
+  double get _elevation => (diameter * 0.085).clamp(3.0, 12.0);
+
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
@@ -398,7 +403,7 @@ class _KnobPainter extends CustomPainter {
 
     switch (style) {
       case SkeuoKnobStyle.smooth:
-        final capR = r * 0.8;
+        final capR = r * 0.69;
         final cap = RRect.fromRectAndRadius(
           Rect.fromCircle(center: c, radius: capR),
           Radius.circular(capR),
@@ -410,17 +415,18 @@ class _KnobPainter extends CustomPainter {
           light,
           surface: surface,
           shadow: shadow,
-          elevation: 6,
+          cap: capColor,
+          elevation: _elevation,
         );
         paintFace(canvas, cap, light, color: capColor, form: form);
         _paintIndicator(canvas, c, capR, angle);
       case SkeuoKnobStyle.knurled:
         final capR = r * 0.76;
-        paintDropShadow(
+        paintCastShadow(
           canvas,
           Path()..addOval(outer),
           light,
-          elevation: 7,
+          elevation: _elevation * 1.1,
           color: shadow,
         );
         paintKnurl(
@@ -440,11 +446,11 @@ class _KnobPainter extends CustomPainter {
         paintFace(canvas, cap, light, color: capColor, form: form);
         _paintIndicator(canvas, c, capR, angle);
       case SkeuoKnobStyle.pointer:
-        paintDropShadow(
+        paintCastShadow(
           canvas,
           Path()..addOval(outer),
           light,
-          elevation: 4,
+          elevation: _elevation * 0.7,
           color: shadow,
         );
         paintFace(canvas, outerRRect, light, color: capColor, form: form);
@@ -508,7 +514,7 @@ class _KnobPainter extends CustomPainter {
         _paintMarkLine(
           canvas,
           c + dir * capR * 0.86,
-          c + dir * capR * 0.42,
+          c + dir * capR * 0.56,
           capR,
           light,
         );
@@ -532,7 +538,7 @@ class _KnobPainter extends CustomPainter {
     double r,
     Lighting light,
   ) {
-    final width = math.max(2.0, r * 0.085);
+    final width = math.max(2.0, r * 0.1);
     if (indicator == SkeuoKnobIndicator.led) {
       canvas.drawLine(
         from,

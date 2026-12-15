@@ -48,7 +48,7 @@ class AnimatedSkeuoTheme extends ImplicitlyAnimatedWidget {
     super.key,
     required this.data,
     required this.child,
-    super.curve = Curves.easeInOut,
+    super.curve = Curves.easeInOutCubic,
     super.duration = const Duration(milliseconds: 350),
     super.onEnd,
   });

@@ -13,7 +13,12 @@ void main() {
       expect(theme.brightness, Brightness.light);
       expect(_lightness(theme.housing), lessThan(_lightness(theme.surface)));
       expect(_lightness(theme.ink), lessThan(_lightness(theme.surface)));
-      expect(_lightness(theme.cap), greaterThan(_lightness(theme.surface)));
+      // Caps sit a shade darker than a light panel, as on the hardware.
+      expect(_lightness(theme.cap), lessThan(_lightness(theme.surface)));
+      expect(
+        _lightness(theme.cap),
+        greaterThan(_lightness(theme.surface) - 0.1),
+      );
       expect(theme.accent, SkeuoThemeData.defaultAccent);
     });
 
@@ -22,6 +27,7 @@ void main() {
       expect(theme.brightness, Brightness.dark);
       expect(_lightness(theme.ink), greaterThan(_lightness(theme.surface)));
       expect(_lightness(theme.housing), lessThan(_lightness(theme.surface)));
+      expect(_lightness(theme.cap), greaterThan(_lightness(theme.surface)));
     });
 
     test('keeps every color it is given', () {

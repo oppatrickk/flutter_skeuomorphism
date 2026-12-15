@@ -1,0 +1,6 @@
+# The screenshots test renders the README and pub.dev images instead of
+# checking anything, so it only runs when asked for:
+#   flutter test --tags screenshots --run-skipped
+tags:
+  screenshots:
+    skip: "Renders screenshots; run with --tags screenshots --run-skipped"

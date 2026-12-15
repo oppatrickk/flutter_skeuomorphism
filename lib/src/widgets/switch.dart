@@ -107,7 +107,6 @@ class _SkeuoSwitchState extends State<SkeuoSwitch>
     with SingleTickerProviderStateMixin {
   late final AnimationController _position = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 140),
     value: widget.value ? 1 : 0,
   );
   bool _focused = false;
@@ -127,8 +126,17 @@ class _SkeuoSwitchState extends State<SkeuoSwitch>
     super.dispose();
   }
 
+  /// Snaps to the current value: over center, into the stop, and off it.
   void _settle() {
-    _position.animateTo(widget.value ? 1 : 0, curve: Curves.easeOutBack);
+    final theme = SkeuoTheme.of(context);
+    final target = widget.value ? 1.0 : 0.0;
+    // A full throw takes twice a button press; a part-dragged one less.
+    final distance = (target - _position.value).abs();
+    _position.animateTo(
+      target,
+      duration: theme.pressDuration * (2 * math.max(0.4, distance)),
+      curve: overCenter,
+    );
   }
 
   void _flip([bool? to]) {

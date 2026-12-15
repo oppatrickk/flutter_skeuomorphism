@@ -43,16 +43,16 @@ class SkeuoThemeData with Diagnosticable {
     this.labelStyle = defaultLabelStyle,
     this.lightAngle = defaultLightAngle,
     this.depth = 1.0,
-    this.pressDuration = const Duration(milliseconds: 90),
+    this.pressDuration = const Duration(milliseconds: 70),
     this.enableFeedback = true,
   });
 
   /// Derives a full theme from a [surface] (panel) color.
   ///
   /// Any color you pass is used as is; the rest are derived from [surface]:
-  /// caps a touch lighter than the panel, a near-black [housing] in the
-  /// panel's hue, readable [ink] and a [shadow] that suits the panel's
-  /// brightness. [brightness] is estimated from [surface] when omitted.
+  /// caps a shade darker than a light panel (or lighter than a dark one),
+  /// a near-black [housing] in the panel's hue, readable [ink] and a
+  /// [shadow] that suits the panel's brightness. [brightness] is estimated from [surface] when omitted.
   factory SkeuoThemeData.fromSeed({
     required Color surface,
     Color? accent,
@@ -64,19 +64,19 @@ class SkeuoThemeData with Diagnosticable {
     TextStyle labelStyle = defaultLabelStyle,
     double lightAngle = defaultLightAngle,
     double depth = 1.0,
-    Duration pressDuration = const Duration(milliseconds: 90),
+    Duration pressDuration = const Duration(milliseconds: 70),
     bool enableFeedback = true,
   }) {
     final isLight = (brightness ?? brightnessOf(surface)) == Brightness.light;
     final hsl = HSLColor.fromColor(surface);
     return SkeuoThemeData(
       surface: surface,
-      cap: cap ?? shiftLightness(surface, isLight ? 0.05 : 0.08),
+      cap: cap ?? shiftLightness(surface, isLight ? -0.05 : 0.08),
       housing:
           housing ??
           hsl
               .withSaturation(hsl.saturation * 0.35)
-              .withLightness(isLight ? 0.16 : 0.09)
+              .withLightness(isLight ? 0.13 : 0.08)
               .toColor(),
       accent: accent ?? defaultAccent,
       ink:
@@ -104,7 +104,7 @@ class SkeuoThemeData with Diagnosticable {
 
   /// Light grey panel with mint LEDs, like a studio mixer. The default.
   factory SkeuoThemeData.studio() => SkeuoThemeData.fromSeed(
-    surface: const Color(0xFFB9B9B7),
+    surface: const Color(0xFFAFAFAD),
     accent: defaultAccent,
   );
 
@@ -122,7 +122,7 @@ class SkeuoThemeData with Diagnosticable {
   );
 
   /// The default [accent]: mint LED green.
-  static const Color defaultAccent = Color(0xFF35EDC6);
+  static const Color defaultAccent = Color(0xFF0EF4D4);
 
   /// The default [lightAngle]: from above, slightly to the left.
   static const double defaultLightAngle = -math.pi * 7 / 12;
@@ -167,7 +167,12 @@ class SkeuoThemeData with Diagnosticable {
   /// Shadow and bevel strength: 0 is flat, 1 is the default, 2 is deep.
   final double depth;
 
-  /// How long a cap takes to travel when pressed or released.
+  /// How long a cap takes to go down when pressed. Every other movement is
+  /// timed from it: caps spring back up in about three times as long,
+  /// switches snap over in twice as long, and knobs and faders glide over
+  /// key and wheel steps in twice as long. Raise it to slow the whole
+  /// panel down, or set it to [Duration.zero] for controls that jump
+  /// straight to their new position.
   final Duration pressDuration;
 
   /// Whether controls give haptic feedback (press, detent clicks).

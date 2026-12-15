@@ -12,7 +12,7 @@ void main() {
     await tester.pumpWidget(const SkeuomorphismDemo());
     await tester.pumpAndSettle();
 
-    expect(find.text('skeuomorphism'), findsOneWidget);
+    expect(find.text('flutter_skeuomorphism'), findsOneWidget);
     for (final title in ['STUDIO', 'HI-FI', 'THEME', 'SURFACES']) {
       expect(find.text(title), findsOneWidget);
     }
