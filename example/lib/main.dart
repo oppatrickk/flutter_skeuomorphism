@@ -1,11 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:skeuomorphism/skeuomorphism.dart';
 
-import 'screens/console_screen.dart';
+import 'router.dart';
 
 void main() => runApp(const SkeuomorphismDemo());
 
-/// The demo app. Holds the theme the theme deck edits.
+/// The demo app: the console of every control or, at `#/preview/<id>` on the
+/// web, one component on its own for the demo site's docs.
 ///
 /// Built on [WidgetsApp], with no Material or Cupertino: the package needs
 /// neither, and the demo shows it.
@@ -17,22 +18,23 @@ class SkeuomorphismDemo extends StatefulWidget {
 }
 
 class _SkeuomorphismDemoState extends State<SkeuomorphismDemo> {
-  SkeuoThemeData _theme = SkeuoThemeData.studio();
+  final DemoRouterDelegate _routerDelegate = DemoRouterDelegate();
+
+  @override
+  void dispose() {
+    _routerDelegate.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return WidgetsApp(
+    return WidgetsApp.router(
       title: 'skeuomorphism',
-      color: _theme.accent,
+      color: SkeuoThemeData.defaultAccent,
       debugShowCheckedModeBanner: false,
       textStyle: const TextStyle(fontSize: 14),
-      builder: (context, _) => AnimatedSkeuoTheme(
-        data: _theme,
-        child: ConsoleScreen(
-          theme: _theme,
-          onThemeChanged: (theme) => setState(() => _theme = theme),
-        ),
-      ),
+      routeInformationParser: const DemoRouteParser(),
+      routerDelegate: _routerDelegate,
     );
   }
 }

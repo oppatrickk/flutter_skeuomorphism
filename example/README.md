@@ -21,3 +21,12 @@ package needs neither.
 ```sh
 flutter run -d chrome
 ```
+
+## Previews
+
+On the web, `#/preview/<id>` shows one component on its own instead of the
+console, for example `#/preview/knob?theme=graphite`. The demo site's
+component docs embed these. The ids are in
+[`lib/previews/previews.dart`](lib/previews/previews.dart), and the query can
+set `theme` (`studio`, `ivory`, `graphite`), `surface` and `accent` (hex
+colors), `light` (degrees, `-90` is straight above) and `depth` (0 to 2).

@@ -19,6 +19,29 @@ const String packageVersion = String.fromEnvironment('SKEUOMORPHISM_VERSION');
 const String packageCommit = String.fromEnvironment('SKEUOMORPHISM_COMMIT');
 const String siteHomeUrl = String.fromEnvironment('SITE_HOME_URL');
 
+/// The console with the theme the theme deck edits.
+class ConsoleHome extends StatefulWidget {
+  const ConsoleHome({super.key});
+
+  @override
+  State<ConsoleHome> createState() => _ConsoleHomeState();
+}
+
+class _ConsoleHomeState extends State<ConsoleHome> {
+  SkeuoThemeData _theme = SkeuoThemeData.studio();
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSkeuoTheme(
+      data: _theme,
+      child: ConsoleScreen(
+        theme: _theme,
+        onThemeChanged: (theme) => setState(() => _theme = theme),
+      ),
+    );
+  }
+}
+
 /// The whole console: a header and four modules on one panel.
 class ConsoleScreen extends StatefulWidget {
   const ConsoleScreen({
