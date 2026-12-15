@@ -29,7 +29,7 @@ class _SkeuomorphismDemoState extends State<SkeuomorphismDemo> {
   @override
   Widget build(BuildContext context) {
     return WidgetsApp.router(
-      title: 'skeuomorphism',
+      title: 'flutter_skeuomorphism',
       color: SkeuoThemeData.defaultAccent,
       debugShowCheckedModeBanner: false,
       textStyle: const TextStyle(fontSize: 14),
